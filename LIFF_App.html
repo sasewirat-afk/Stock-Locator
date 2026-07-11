@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>📍 Stock Locator</title>
+<style>
+  :root {
+    --bg: #0F1B2D;
+    --card: #1A2B44;
+    --card-hover: #223655;
+    --border: #2A3F5F;
+    --text: #F0F4FA;
+    --muted: #8FA3BF;
+    --accent: #4FA3E0;
+    --shop:      #E8A33D;
+    --cosign:    #5B9A4A;
+    --flood:     #C75B3D;
+    --live:      #7B6BC7;
+    --shopwd:    #C7A85B;
+    --cosignwd:  #5BA88C;
+    --empty:     #3A4A63;
+    --success:   #4CAF50;
+    --danger:    #EF5350;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Tahoma", "Sarabun", "Segoe UI", "Noto Sans Thai", sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: none;
+  }
+  body { padding: 16px; padding-bottom: 60px; max-width: 720px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .badge {
+    background: var(--card); color: var(--muted); padding: 4px 10px;
+    border-radius: 999px; font-size: 11px; font-weight: 600;
+  }
+  .badge.admin { background: var(--accent); color: #06111E; }
+
+  /* Search */
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  #search {
+    width: 100%; background: var(--card); color: var(--text);
+    border: 2px solid var(--border); border-radius: 12px;
+    padding: 16px 56px 16px 48px; font-size: 17px; font-family: inherit;
+    outline: none; transition: border-color 0.15s;
+  }
+  #search:focus { border-color: var(--accent); }
+  #search::placeholder { color: var(--muted); }
+  .search-icon {
+    position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+    font-size: 20px; color: var(--muted); pointer-events: none;
+  }
+  .clear-btn {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    background: var(--border); color: var(--text); border: none;
+    width: 32px; height: 32px; border-radius: 50%; font-size: 16px;
+    cursor: pointer; display: none;
+  }
+  .clear-btn.show { display: block; }
+
+  /* Action row */
+  .actions { display: flex; gap: 8px; margin-bottom: 20px; }
+  .btn {
+    flex: 1; background: var(--card); color: var(--text);
+    border: 2px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; font-size: 15px; font-family: inherit;
+    font-weight: 600; cursor: pointer; display: flex;
+    align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); color: #06111E; border-color: var(--accent); }
+  .btn-icon { font-size: 20px; }
+
+  /* Section title */
+  .section-title {
+    color: var(--muted); font-size: 12px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin: 20px 0 10px 4px;
+  }
+
+  /* Warehouse chips */
+  .wh-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .wh-chip {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 12px 8px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; text-align: center; display: flex; flex-direction: column;
+    align-items: center; gap: 4px; transition: all 0.15s;
+  }
+  .wh-chip:hover { border-color: var(--accent); background: var(--card-hover); }
+  .wh-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .wh-chip .count { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  /* Recent list */
+  .recent-item {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; margin-bottom: 6px; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+  }
+  .recent-item:hover { background: var(--card-hover); }
+  .recent-item .clock { color: var(--muted); font-size: 12px; }
+
+  /* Results */
+  .result-group {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 10px;
+  }
+  .result-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .result-vendor { font-size: 13px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .result-model { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .result-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .locations { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .loc-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: rgba(255,255,255,0.03); border-radius: 8px; font-size: 13px;
+  }
+  .loc-badge {
+    padding: 4px 10px; border-radius: 6px; font-weight: 700; font-size: 12px;
+    letter-spacing: 0.3px; color: #FFF; white-space: nowrap;
+  }
+  .loc-badge.SHOP { background: var(--shop); color: #2D1E08; }
+  .loc-badge.CO-SIGN { background: var(--cosign); }
+  .loc-badge.FLOOD { background: var(--flood); }
+  .loc-badge.LIVE { background: var(--live); }
+  .loc-badge.SHOP.WD { background: var(--shopwd); color: #2D1E08; }
+  .loc-badge.CO-SIGN.WD { background: var(--cosignwd); }
+  .loc-zone { color: var(--text); font-weight: 600; font-size: 13px; }
+  .loc-pos { color: var(--muted); font-size: 11px; }
+  .loc-size { color: var(--text); margin-left: auto; font-weight: 600; font-size: 13px; }
+
+  /* Zone view */
+  .zone-header {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px; margin-bottom: 16px; text-align: center;
+  }
+  .zone-code {
+    font-size: 32px; font-weight: 800; letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+  .zone-meta { color: var(--muted); font-size: 13px; }
+  .position-section { margin-bottom: 20px; }
+  .position-label {
+    font-size: 13px; font-weight: 700; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+    margin-bottom: 8px; margin-left: 4px;
+  }
+  .item-row {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 6px; display: flex;
+    justify-content: space-between; align-items: center; font-size: 14px;
+  }
+  .item-info { flex: 1; }
+  .item-vendor { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+  .item-model { font-size: 14px; font-weight: 600; }
+  .item-size { color: var(--muted); font-size: 13px; margin-left: 8px; white-space: nowrap; }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center; padding: 60px 20px; color: var(--muted);
+  }
+  .empty-icon { font-size: 48px; opacity: 0.5; margin-bottom: 12px; }
+  .empty-title { color: var(--text); font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .empty-hint { font-size: 13px; }
+
+  /* Back button */
+  .back-btn {
+    background: none; border: none; color: var(--accent);
+    font-size: 15px; font-family: inherit; cursor: pointer;
+    padding: 8px 0; margin-bottom: 12px; font-weight: 600;
+  }
+
+  /* Loading */
+  .loading { text-align: center; color: var(--muted); padding: 40px 20px; font-size: 14px; }
+  .spinner {
+    display: inline-block; width: 20px; height: 20px;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.6s linear infinite;
+    vertical-align: middle; margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error banner */
+  .error-banner {
+    background: rgba(239, 83, 80, 0.15); border: 1px solid var(--danger);
+    color: var(--danger); padding: 10px 14px; border-radius: 8px;
+    margin-bottom: 12px; font-size: 13px;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center; color: var(--muted); font-size: 11px;
+    margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// ============================================================
+// CONFIG — fill in before deploying
+// ============================================================
+const CONFIG = {
+  LIFF_ID: '2010670394-3mfCvp2k',
+  API_URL: 'https://script.google.com/macros/s/AKfycbzfvfgdGGgHYL60DJo10UNvPnwmkAM632iZItuGkJChXx4yQJhT9TeXa2fnd6svREuF/exec',
+};
+
+// ============================================================
+// State
+// ============================================================
+const state = {
+  route: 'home',      // home | search | zone | loading
+  user: null,         // { userId, isAdmin, name }
+  query: '',
+  results: null,
+  zoneData: null,
+  warehouses: [],
+  error: null,
+  recentSearches: JSON.parse(localStorage.getItem('recentSearches') || '[]'),
+};
+
+// ============================================================
+// LIFF init + Auth
+// ============================================================
+async function initLIFF() {
+  try {
+    if (typeof liff === 'undefined') {
+      console.warn('LIFF SDK not loaded — running in web browser fallback mode');
+      state.user = { userId: 'web', isAdmin: false, name: 'Web' };
+      return;
+    }
+    await liff.init({ liffId: CONFIG.LIFF_ID });
+    if (!liff.isLoggedIn()) {
+      liff.login();
+      return;
+    }
+    const profile = await liff.getProfile();
+    state.user = await checkAdmin(profile.userId, profile.displayName);
+  } catch (err) {
+    console.error('LIFF init failed:', err);
+    state.user = { userId: 'unknown', isAdmin: false, name: '' };
+    state.error = 'LIFF initialization failed';
+  }
+}
+
+async function checkAdmin(userId, displayName) {
+  try {
+    const r = await api('me', { userId });
+    return { userId, isAdmin: r.isAdmin, role: r.role, name: r.name || displayName };
+  } catch (e) {
+    return { userId, isAdmin: false, name: displayName };
+  }
+}
+
+// ============================================================
+// URL param routing — QR scan opens ?w=SHOP&z=SH-A
+// ============================================================
+function parseInitialRoute() {
+  const params = new URLSearchParams(window.location.search);
+  const w = params.get('w');
+  const z = params.get('z');
+  if (w && z) {
+    state.route = 'zone';
+    state.zoneParams = { w, z };
+    return;
+  }
+  if (w && !z) {
+    state.route = 'search';
+    state.query = '';
+    state.warehouseFilter = w;
+    return;
+  }
+}
+
+// ============================================================
+// API client
+// ============================================================
+async function api(action, params = {}) {
+  const url = new URL(CONFIG.API_URL);
+  url.searchParams.set('action', action);
+  Object.keys(params).forEach(k => {
+    if (params[k] != null && params[k] !== '') url.searchParams.set(k, params[k]);
+  });
+  const res = await fetch(url.toString());
+  const json = await res.json();
+  if (!json.ok) throw new Error(json.error || 'Unknown error');
+  return json.data;
+}
+
+// ============================================================
+// Rendering
+// ============================================================
+function render() {
+  const app = document.getElementById('app');
+  if (!state.user) { app.innerHTML = renderLoading('เชื่อมต่อ Line...'); return; }
+
+  switch (state.route) {
+    case 'home':   app.innerHTML = renderHome(); break;
+    case 'search': app.innerHTML = renderSearch(); break;
+    case 'zone':   app.innerHTML = renderZone(); break;
+    case 'loading':app.innerHTML = renderLoading('กำลังโหลด...'); break;
+  }
+  attachHandlers();
+}
+
+function renderHome() {
+  const recent = state.recentSearches.slice(0, 5);
+  return `
+    <header>
+      <h1>📍 Stock Locator</h1>
+      <div class="badge ${state.user.isAdmin ? 'admin' : ''}">${state.user.isAdmin ? '⚙️ Admin' : '👤 Staff'}</div>
+    </header>
+    ${state.error ? `<div class="error-banner">${state.error}</div>` : ''}
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search" type="text" placeholder="พิมพ์ยี่ห้อ / รุ่น เช่น Nike Dunk" autocomplete="off" value="${escapeHtml(state.query)}">
+      <button class="clear-btn ${state.query ? 'show' : ''}" id="clearBtn">×</button>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="scanBtn"><span class="btn-icon">📷</span> Scan QR ที่ Rack</button>
+    </div>
+    ${recent.length > 0 ? `
+      <div class="section-title">🕐 ค้นหาล่าสุด</div>
+      <div>${recent.map(q => `
+        <div class="recent-item" data-q="${escapeHtml(q)}">
+          <span>${escapeHtml(q)}</span>
+          <span class="clock">↻</span>
+        </div>`).join('')}</div>
+    ` : ''}
+    <div class="section-title">📦 เลือกดูตามคลัง</div>
+    <div class="wh-chips" id="whChips">
+      ${renderWarehouseChips()}
+    </div>
+    <footer>
+      Stock Location ConceptOne · v1
+    </footer>
+  `;
+}
+
+function renderWarehouseChips() {
+  const wh = [
+    { code: 'LIVE',       name: 'ไลฟ์',       color: 'live' },
+    { code: 'SHOP',       name: 'หน้าร้าน',   color: 'shop' },
+    { code: 'CO-SIGN',    name: 'ฝากขาย',    color: 'cosign' },
+    { code: 'FLOOD',      name: 'น้ำท่วม',   color: 'flood' },
+    { code: 'SHOP WD',    name: 'ห้องไม้ SH', color: 'shopwd' },
+    { code: 'CO-SIGN WD', name: 'ห้องไม้ CO', color: 'cosignwd' },
+  ];
+  return wh.map(w => {
+    const c = (state.warehouses.find(x => x.warehouse === w.code) || {}).count || 0;
+    return `<div class="wh-chip" data-w="${w.code}">
+      <span class="dot" style="background: var(--${w.color})"></span>
+      <div>${w.code}</div>
+      <div>${w.name}</div>
+      <div class="count">${c} รายการ</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSearch() {
+  if (!state.results) return renderLoading('กำลังค้นหา...');
+  const groups = state.results.groups || [];
+  return `
+    <button class="back-btn" id="backBtn">← กลับหน้าหลัก</button>
+    <header>
+      <h1>ค้นหา${state.query ? `: "${escapeHtml(state.query)}"` : (state.warehouseFilter ? ` — ${state.warehouseFilter}` : '')}</h1>
+      <div class="badge">${state.results.total} รายการ</div>
+    </header>
+    ${groups.length === 0 ? `
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">ไม่พบสินค้าที่ค้นหา</div>
+        <div class="empty-hint">ลองพิมพ์คำอื่น หรือเช็คสะกดชื่อยี่ห้อ</div>
+      </div>
+    ` : groups.map(g => renderResultGroup(g)).join('')}
+  `;
+}
+
+function renderResultGroup(g) {
+  return `
+    <div class="result-group">
+      <div class="result-header">
+        <div>
+          <div class="result-vendor">${escapeHtml(g.vendor)}</div>
+          <div class="result-model">${escapeHtml(g.model)}</div>
+        </div>
+        <div class="result-count">${g.locations.length} จุด</div>
+      </div>
+      <div class="locations">
+        ${g.locations.map(loc => `
+          <div class="loc-row">
+            <span class="loc-badge ${loc.warehouse.replace(' ', '.')}">${escapeHtml(loc.warehouse)}</span>
+            <span class="loc-zone">${escapeHtml(loc.zone || '—')}</span>
+            <span class="loc-pos">${escapeHtml(loc.position || '')}</span>
+            <span class="loc-size">Size ${escapeHtml(loc.size)}</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderZone() {
+  if (!state.zoneData) return renderLoading('กำลังโหลด Zone...');
+  const z = state.zoneData;
+  const posOrder = ['ABOVE', 'UNDER', 'BOX', 'MAIN', ''];
+  return `
+    <button class="back-btn" id="backBtn">← กลับหน้าหลัก</button>
+    <div class="zone-header">
+      <div class="zone-code">${escapeHtml(z.zone)}</div>
+      <div class="zone-meta">${escapeHtml(z.warehouse)} · ${z.total} รายการ</div>
+    </div>
+    ${z.total === 0 ? `
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">Zone นี้ว่าง</div>
+        <div class="empty-hint">ยังไม่มีสินค้าถูก assign เข้ามา</div>
+      </div>
+    ` : posOrder.filter(p => (z.positions[p] || []).length > 0).map(p => `
+      <div class="position-section">
+        <div class="position-label">${p || '(ไม่ระบุ Position)'}</div>
+        ${(z.positions[p] || []).map(item => `
+          <div class="item-row">
+            <div class="item-info">
+              <div class="item-vendor">${escapeHtml(item.vendor)}</div>
+              <div class="item-model">${escapeHtml(item.model)}</div>
+            </div>
+            <div class="item-size">Size ${escapeHtml(item.size)}</div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('')}
+  `;
+}
+
+function renderLoading(msg) {
+  return `<div class="loading"><div class="spinner"></div>${msg || 'กำลังโหลด...'}</div>`;
+}
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+
+// ============================================================
+// Event handlers
+// ============================================================
+function attachHandlers() {
+  const search = document.getElementById('search');
+  if (search) {
+    search.addEventListener('input', e => {
+      state.query = e.target.value;
+      document.getElementById('clearBtn').classList.toggle('show', !!state.query);
+    });
+    search.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runSearch();
+      }
+      if (e.key === 'Escape') {
+        state.query = ''; search.value = ''; document.getElementById('clearBtn').classList.remove('show');
+      }
+    });
+  }
+  const clearBtn = document.getElementById('clearBtn');
+  if (clearBtn) clearBtn.addEventListener('click', () => {
+    state.query = ''; document.getElementById('search').value = '';
+    clearBtn.classList.remove('show'); document.getElementById('search').focus();
+  });
+
+  const scanBtn = document.getElementById('scanBtn');
+  if (scanBtn) scanBtn.addEventListener('click', handleScanQR);
+
+  const backBtn = document.getElementById('backBtn');
+  if (backBtn) backBtn.addEventListener('click', () => {
+    state.route = 'home'; state.results = null; state.zoneData = null;
+    render();
+  });
+
+  document.querySelectorAll('.recent-item').forEach(el => {
+    el.addEventListener('click', () => {
+      state.query = el.dataset.q;
+      runSearch();
+    });
+  });
+  document.querySelectorAll('.wh-chip').forEach(el => {
+    el.addEventListener('click', () => {
+      state.query = '';
+      state.warehouseFilter = el.dataset.w;
+      runSearch();
+    });
+  });
+}
+
+async function runSearch() {
+  const q = state.query.trim();
+  const w = state.warehouseFilter || '';
+  if (!q && !w) return;
+  state.route = 'loading'; render();
+  try {
+    state.results = await api('search', { q, w });
+    if (q) {
+      // Save to recent (dedupe, max 10)
+      state.recentSearches = [q, ...state.recentSearches.filter(x => x !== q)].slice(0, 10);
+      localStorage.setItem('recentSearches', JSON.stringify(state.recentSearches));
+    }
+    state.warehouseFilter = null;
+    state.route = 'search'; render();
+  } catch (err) {
+    state.error = err.message; state.route = 'home'; render();
+  }
+}
+
+async function loadZone(w, z) {
+  state.route = 'loading'; render();
+  try {
+    state.zoneData = await api('zone', { w, z });
+    state.route = 'zone'; render();
+  } catch (err) {
+    state.error = err.message; state.route = 'home'; render();
+  }
+}
+
+async function handleScanQR() {
+  if (typeof liff === 'undefined' || !liff.isInClient()) {
+    alert('การ Scan QR ใช้ได้เฉพาะใน Line app');
+    return;
+  }
+  try {
+    const result = await liff.scanCodeV2();
+    if (!result || !result.value) return;
+    // Parse the scanned URL for w and z params
+    const url = new URL(result.value);
+    const w = url.searchParams.get('w');
+    const z = url.searchParams.get('z');
+    if (w && z) loadZone(w, z);
+    else if (w) { state.warehouseFilter = w; runSearch(); }
+    else alert('QR code ไม่ตรงกับ format ที่รองรับ');
+  } catch (err) {
+    console.error(err); alert('Scan ล้มเหลว: ' + err.message);
+  }
+}
+
+// ============================================================
+// Boot
+// ============================================================
+async function boot() {
+  render();  // show loading first
+  parseInitialRoute();
+  await initLIFF();
+  // Preload warehouse counts for chip display
+  try { state.warehouses = await api('warehouses'); } catch (e) {}
+  // If initial route says zone/search, run it
+  if (state.route === 'zone' && state.zoneParams) {
+    loadZone(state.zoneParams.w, state.zoneParams.z);
+  } else if (state.route === 'search' && state.warehouseFilter) {
+    runSearch();
+  } else {
+    state.route = 'home'; render();
+  }
+}
+
+boot();
+</script>
+
+<!-- LIFF SDK — loaded but works without it (fallback web mode) -->
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+</body>
+</html>
